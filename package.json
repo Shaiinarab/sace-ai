@@ -1,0 +1,23 @@
+{
+  "name": "zceaai",
+  "version": "0.1.0",
+  "description": "Zand-Ce Association AI — a free-to-deploy, no-KYC agentic AI gateway.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=23.6.0"
+  },
+  "scripts": {
+    "dev": "node src/adapters/node.ts",
+    "start": "node src/adapters/node.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "cf:dry-run": "wrangler deploy --dry-run --outdir dist"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240909.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^3.80.0"
+  }
+}

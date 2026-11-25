@@ -1,0 +1,21 @@
+name = "zceaai"
+main = "src/adapters/workers.ts"
+compatibility_date = "2026-08-01"
+
+# No AI binding required: the keyless floor (Pollinations) is reached over plain
+# fetch, so a zero-secret deployment answers without any Cloudflare account feature.
+# Optional provider keys activate more birds; each is the only thing that bird needs.
+#
+# npx wrangler secret put GROQ_API_KEY
+# npx wrangler secret put GEMINI_API_KEY
+# npx wrangler secret put OPENROUTER_API_KEY
+# npx wrangler secret put CEREBRAS_API_KEY
+# npx wrangler secret put NVIDIA_API_KEY
+# npx wrangler secret put TELEGRAM_BOT_TOKEN
+# npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
+
+[observability]
+enabled = true
+
+[vars]
+ENVIRONMENT = "production"
