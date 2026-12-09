@@ -5,6 +5,7 @@ import type {
   Provider,
   ProviderContext,
   ProviderCallResult,
+  RequestInitLike,
   SecretReader,
 } from "./types.ts";
 
@@ -25,6 +26,28 @@ export const AGENT_TOOLS = [
 
 export const SEARCH_ENDPOINT = "https://api.duckduckgo.com/";
 
+/**
+ * How long a single provider may take before we move to the next bird.
+ *
+ * Without this the fallback chain is a lie: one provider that accepts the
+ * connection and never answers holds the whole request open until the platform
+ * kills it, so the other five never get a turn.
+ */
+export const PROVIDER_TIMEOUT_MS = 20_000;
+
+/** Attach an abort signal when the runtime supports it; degrade quietly if not. */
+function withTimeout(init: RequestInitLike): RequestInitLike {
+  try {
+    const timeout = (AbortSignal as unknown as { timeout?: (ms: number) => unknown }).timeout;
+    if (typeof timeout === "function") {
+      return { ...init, signal: timeout.call(AbortSignal, PROVIDER_TIMEOUT_MS) };
+    }
+  } catch {
+    // Older runtime: no timeout, same as before.
+  }
+  return init;
+}
+
 function openAiCompatible(spec: {
   id: string;
   name: string;
@@ -44,17 +67,20 @@ function openAiCompatible(spec: {
       const key = spec.requires ? ctx.secret(spec.requires) : undefined;
       if (spec.requires && !key) return { ok: false, error: "dormant" };
       try {
-        const res = await ctx.fetch(spec.baseUrl + "/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(key ? { Authorization: "Bearer " + key } : {}),
-          },
-          body: JSON.stringify({
-            model: spec.model,
-            messages: [{ role: "user", content: prompt }],
-          }),
-        });
+        const res = await ctx.fetch(
+          spec.baseUrl + "/chat/completions",
+          withTimeout({
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(key ? { Authorization: "Bearer " + key } : {}),
+            },
+            body: JSON.stringify({
+              model: spec.model,
+              messages: [{ role: "user", content: prompt }],
+            }),
+          })
+        );
         if (!res.ok) return { ok: false, error: "http_" + res.status };
         const data = (await res.json()) as {
           choices?: { message?: { content?: string } }[];
@@ -80,14 +106,14 @@ const pollinations: Provider = {
     try {
       const res = await ctx.fetch(
         "https://text.pollinations.ai/openai",
-        {
+        withTimeout({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             model: "openai",
             messages: [{ role: "user", content: prompt }],
           }),
-        }
+        })
       );
       if (!res.ok) return { ok: false, error: "http_" + res.status };
       const data = (await res.json()) as {

@@ -81,7 +81,7 @@ test("runAgentic: writes the ledger before flying and returns the answer", async
     ctx,
     cooldownUntil: () => 0,
     record: () => {},
-    now: () => 123,
+    now: 123,
     ledger: { log: (e) => void entries.push(e) },
     tools: [],
     executeTool: async () => "",

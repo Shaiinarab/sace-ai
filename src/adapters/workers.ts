@@ -4,6 +4,15 @@
 
 import { handleRequest } from "../shared/app.ts";
 
+/** `Headers` is not iterable under this tsconfig's DOM lib, so copy it explicitly. */
+function headersToRecord(headers: Headers): Record<string, string> {
+  const out: Record<string, string> = {};
+  headers.forEach((value, key) => {
+    out[key.toLowerCase()] = value;
+  });
+  return out;
+}
+
 export interface Env {
   GROQ_API_KEY?: string;
   GEMINI_API_KEY?: string;
@@ -26,7 +35,8 @@ export default {
       },
       request.method,
       url.pathname + url.search,
-      body
+      body,
+      headersToRecord(request.headers)
     );
     return new Response(out.body, { status: out.status, headers: out.headers });
   },

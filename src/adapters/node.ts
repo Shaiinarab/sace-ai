@@ -17,7 +17,14 @@ const server = createServer(async (req, res) => {
   for await (const chunk of req) chunks.push(chunk as Buffer);
   const body = Buffer.concat(chunks).toString("utf8");
   const path = req.url ?? "/";
-  const out = await handleRequest(host, req.method ?? "GET", path, body);
+  // Node lowercases header names already; flatten the string[] cases so the
+  // shared route table sees one plain Record<string,string>.
+  const headers: Record<string, string> = {};
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (typeof value === "string") headers[key] = value;
+    else if (Array.isArray(value)) headers[key] = value.join(", ");
+  }
+  const out = await handleRequest(host, req.method ?? "GET", path, body, headers);
   res.writeHead(out.status, out.headers);
   res.end(out.body);
 });

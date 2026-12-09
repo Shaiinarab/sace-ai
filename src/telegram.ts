@@ -2,8 +2,15 @@
 // replies. Shared by both hosts; the bot token is the only secret it needs.
 
 import { runAgentic, createToolExecutor, AGENT_TOOLS } from "./core/agent.ts";
+import { createCooldownStore } from "./core/cooldown.ts";
 import { PROVIDERS, secretReaderFrom } from "./core/providers.ts";
 import type { HostEnv } from "./shared/app.ts";
+import type { AgentTool } from "./core/types.ts";
+
+/** Telegram rejects messages longer than 4096 characters. */
+const TELEGRAM_MAX_CHARS = 4000;
+
+const cooldown = createCooldownStore();
 
 export interface TelegramUpdate {
   update_id?: number;
@@ -26,8 +33,36 @@ export function parseTelegramUpdate(raw: string): TelegramUpdate | null {
   }
 }
 
-async function telegramApi(token: string, method: string, payload: Record<string, unknown>): Promise<void> {
-  await fetch("https://api.telegram.org/bot" + token + "/" + method, {
+/** Split a long answer on paragraph or word boundaries so Telegram accepts it. */
+export function splitForTelegram(text: string, limit = TELEGRAM_MAX_CHARS): string[] {
+  if (text.length <= limit) return [text];
+  const parts: string[] = [];
+  let rest = text;
+  while (rest.length > limit) {
+    const window = rest.slice(0, limit);
+    const cut = Math.max(window.lastIndexOf("\n\n"), window.lastIndexOf(" "));
+    const end = cut > limit / 2 ? cut : limit;
+    parts.push(rest.slice(0, end).trim());
+    rest = rest.slice(end).trim();
+  }
+  if (rest) parts.push(rest);
+  return parts.slice(0, 4);
+}
+
+/**
+ * Send via the host's fetch, not the global one.
+ *
+ * The previous version used the global `fetch`, which made the bridge
+ * untestable (the whole point of HostEnv is that every capability arrives as an
+ * argument) and bypassed whatever the host does for retries or egress rules.
+ */
+async function telegramApi(
+  host: HostEnv,
+  token: string,
+  method: string,
+  payload: Record<string, unknown>
+): Promise<void> {
+  await host.fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -48,15 +83,17 @@ export async function handleTelegramUpdate(
   const result = await runAgentic(text, {
     providers: PROVIDERS,
     ctx: { fetch: host.fetch, secret },
-    cooldownUntil: () => 0,
-    record: () => {},
-    now: host.now,
+    cooldownUntil: (id) => cooldown.until(id),
+    record: (id, ok, error) => cooldown.record(id, ok, error, host.now()),
+    now: host.now(),
     userId: "telegram:" + chatId,
-    tools: AGENT_TOOLS as readonly import("./core/types.ts").AgentTool[],
+    tools: AGENT_TOOLS as readonly AgentTool[],
     executeTool,
   });
 
   const reply = result.answer || "No provider answered right now.";
-  await telegramApi(token, "sendMessage", { chat_id: chatId, text: reply });
+  for (const part of splitForTelegram(reply)) {
+    await telegramApi(host, token, "sendMessage", { chat_id: chatId, text: part });
+  }
   return reply;
 }

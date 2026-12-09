@@ -18,6 +18,8 @@ export interface RequestInitLike {
   method?: string;
   headers?: Record<string, string>;
   body?: string;
+  /** AbortSignal, so a provider call can be bounded instead of hanging forever. */
+  signal?: any;
 }
 
 export interface ResponseLike {

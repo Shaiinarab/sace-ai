@@ -12,7 +12,8 @@ compatibility_date = "2026-08-01"
 # npx wrangler secret put CEREBRAS_API_KEY
 # npx wrangler secret put NVIDIA_API_KEY
 # npx wrangler secret put TELEGRAM_BOT_TOKEN
-# npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
+# npx wrangler secret put TELEGRAM_WEBHOOK_SECRET   # required if set: verifies the webhook caller
+# npx wrangler secret put LEDGER_TOKEN              # required to read GET /ledger at all
 
 [observability]
 enabled = true

@@ -1,0 +1,19 @@
+# zceaai — local secrets for `wrangler dev` / `node --run dev`.
+# Copy to .dev.vars (git-ignored) and fill in. Every value below is OPTIONAL:
+# with none of them set the keyless Pollinations bird still answers.
+
+# Required to use /ledger at all. Without it the endpoint is closed (403),
+# not open — request history is personal data.
+LEDGER_TOKEN=
+
+# Telegram. Both are needed for the webhook to be secure; without
+# TELEGRAM_WEBHOOK_SECRET the route accepts unsigned updates.
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=
+
+# Optional provider keys. Each one activates another bird in the fallback chain.
+GROQ_API_KEY=
+GEMINI_API_KEY=
+OPENROUTER_API_KEY=
+CEREBRAS_API_KEY=
+NVIDIA_API_KEY=

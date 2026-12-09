@@ -28,12 +28,79 @@ curl -s -X POST localhost:8787/agent -H 'content-type: application/json' \
 npx wrangler deploy                # workers free tier, no card for the keyless floor
 npx wrangler secret put GROQ_API_KEY        # optional: activates the Groq bird
 npx wrangler secret put TELEGRAM_BOT_TOKEN  # optional: enables the Telegram bridge
+npx wrangler secret put TELEGRAM_WEBHOOK_SECRET  # strongly recommended: signs webhook calls
+npx wrangler secret put LEDGER_TOKEN        # optional: unlocks GET /ledger
 ```
+
+Before going live, check the three that matter:
+
+1. `TELEGRAM_WEBHOOK_SECRET` is set — otherwise anyone with the URL can send messages as the bot.
+2. `LEDGER_TOKEN` is set (or you accept that `/ledger` returns `403`).
+3. `GET /health` lists the providers you expect as `keyless: false` with a `cooldownUntil` of `0`.
+
+```bash
+curl -s https://<your-worker>.workers.dev/health | head -c 400
+```
+
+## OpenAI-compatible surface
+
+Any OpenAI client works — Open WebUI, LibreChat, a Cursor-style editor, the `openai` SDK:
+
+```bash
+curl -s localhost:8787/v1/chat/completions -H 'content-type: application/json' -d '{
+  "model": "zceaai-flock",
+  "messages": [{"role": "user", "content": "Say hi in 3 words"}]
+}'
+```
+
+| route | what it does |
+|---|---|
+| `GET /v1/models` | lists `zceaai-flock` plus every provider id |
+| `POST /v1/chat/completions` | OpenAI chat shape; `stream: true` returns SSE with `[DONE]` |
+| `POST /agent` | native shape, returns `answeredBy` and per-bird `attempts` |
+| `GET /health` | providers, keyless flags, live cooldown state |
+| `GET /ledger` | request history — **closed unless `LEDGER_TOKEN` is set** |
+
+## Operating limits
+
+A public free-LLM proxy needs a brake, otherwise one `while true` loop spends every provider's free
+tier for the day and the bot answers "No provider answered" until tomorrow.
+
+| guard | value | where |
+|---|---|---|
+| chat requests per client IP | 30 / minute | `core/ratelimit.ts` |
+| telegram webhook per client IP | 120 / minute | `core/ratelimit.ts` |
+| request body | 64 KB | `shared/app.ts` |
+| a single provider call | 20 s, then the next bird | `core/providers.ts` |
+
+- **Exceeded quota** → `429` with a `Retry-After` header and an OpenAI-shaped error body.
+- **Provider timeout** → the fallback chain actually works. Without an `AbortSignal`, a provider that
+  accepts the connection and never answers holds the request open until the platform kills it, and
+  the other five birds never get a turn.
+- **Rate limiting is per-isolate.** On Workers this is per edge population, not a global quota: a
+  global counter needs a Durable Object or KV plus a network hop on every request. It still stops
+  accidental loops and casual abuse, and guessing wrong costs a slightly generous limit, not an
+  outage. The key is the **first** `X-Forwarded-For` hop; later hops are caller-controlled.
+- **CORS is scoped to `/v1/*` only.** `/ledger` and `/health` deliberately return no
+  `Access-Control-Allow-Origin`: a wildcard on `/ledger` would let any page on the internet read
+  request history through a visitor's browser. `OPTIONS` is answered with `204` on the public
+  surface so browser clients can preflight.
+
+## Local secrets
+
+Copy `.dev.vars.example` to `.dev.vars` (git-ignored). Every value is optional — with none of them
+set, the keyless Pollinations bird still answers, `/ledger` stays closed, and the Telegram webhook
+rejects unsigned updates.
 
 ## Telegram
 
 Set `TELEGRAM_BOT_TOKEN`, point the webhook at `POST /telegram/webhook`, and every message becomes
-an agent run that replies in the chat.
+an agent run that replies in the chat. Answers longer than Telegram's 4096-character limit are
+split on paragraph boundaries.
+
+Set `TELEGRAM_WEBHOOK_SECRET` as well: when it is present, every call must carry a matching
+`X-Telegram-Bot-Api-Secret-Token` header. Without it, anyone who learns the URL can send messages
+as the bot and spend the provider quota.
 
 ## Providers
 
@@ -49,7 +116,7 @@ an agent run that replies in the chat.
 ## Architecture
 
 ```
-src/core/      runtime-agnostic engine (types, providers, flock, agent, ledger)
+src/core/      runtime-agnostic engine (types, providers, flock, agent, ledger, cooldown)
 src/shared/    one route table shared by every host
 src/adapters/  node.ts (the floor) + workers.ts (the free edge)
 src/telegram.ts
@@ -57,6 +124,20 @@ src/telegram.ts
 
 The core imports nothing from a runtime; every capability (fetch, clock, secrets) arrives as an
 argument, so the same engine runs on Node and Workers without drift.
+
+### The agent loop
+
+A request is planned before it is answered: a model is asked for a JSON tool plan, the plan is
+validated against the allow-list, and only the planned tools run — with the arguments the model
+chose. A planner failure degrades to a plain answer; a tool failure becomes an observation, never
+a failed request. `MAX_PLANNED_TOOLS` (2) and `MAX_OBSERVATION_CHARS` (1500) bound latency and
+prompt growth.
+
+### Cooldown
+
+A bird that fails is parked with exponential backoff (30 s → 15 min, cleared on success). Without
+it, one dead provider adds its full timeout to *every* request, because the flock dials in
+priority order. `GET /health` exposes the live `cooldownUntil` per provider.
 
 ## Test
 
