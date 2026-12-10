@@ -1,7 +1,7 @@
 {
   "name": "zceaai",
   "version": "0.1.0",
-  "description": "Zand-Ce Association AI — a free-to-deploy, no-KYC agentic AI gateway.",
+  "description": "SACE Association AI — a free-to-deploy, no-KYC agentic AI gateway.",
   "type": "module",
   "private": true,
   "engines": {

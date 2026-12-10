@@ -1,6 +1,6 @@
 # zceaai
 
-**Zand-Ce Association Artificial Intelligence** — a free-to-deploy, no-KYC agentic AI gateway.
+**SACE Association Artificial Intelligence** — a free-to-deploy, no-KYC agentic AI gateway.
 
 One runtime-agnostic core, two hosts, a flock of free-tier providers, and a keyless floor that
 answers with **zero secrets**. Point any OpenAI-compatible client, a web page, or a Telegram bot at
