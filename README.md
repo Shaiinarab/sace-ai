@@ -144,3 +144,10 @@ priority order. `GET /health` exposes the live `cooldownUntil` per provider.
 ```bash
 node --test test/*.test.ts
 ```
+
+## AI-era learning, wants and llms.txt
+
+- `AI-LEARNING.md` — use AI as a tutor and critic, not an answer machine.
+- `wants/README.md` — open research and content tasks any AI assistant with web connections can fill.
+- `wants/wants.json` — the same tasks in machine-readable form.
+- `llms.txt` — short site map for AI assistants.

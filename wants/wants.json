@@ -1,0 +1,105 @@
+{
+  "schema": "sace-wants-v1",
+  "repo": "sace-ai",
+  "repo_url": "https://github.com/Shaiinarab/sace-ai",
+  "live_url": null,
+  "kind": "service",
+  "updated": "2026-12-24",
+  "protocol": {
+    "read_first": [
+      "AGENTS.md (if present)",
+      "README.md",
+      "AI-LEARNING.md"
+    ],
+    "fill_steps": [
+      "Pick one item with status=open",
+      "Research with your web/search/code connectors and cite primary sources with URL + access date",
+      "Write the answer to target_path in the requested format",
+      "Set status=filled, filled_by, filled_at, evidence in wants.json",
+      "Do not invent numbers, people, dates or links; write OPEN: when unverified"
+    ],
+    "boundaries": [
+      "No secrets, tokens or private data",
+      "No live security attacks",
+      "No paid or KYC-only services for learners in Iran"
+    ]
+  },
+  "items": [
+    {
+      "id": "deep-research-2026",
+      "type": "deep-research",
+      "priority": "high",
+      "status": "open",
+      "title": "Deep research: SACE AI gateway in 2026 for Iranian students",
+      "question": "Research the 2026 state of SACE AI gateway for an Iranian university student with no credit card and no KYC. Map: (a) the 10 highest-value free/accessible resources (courses, docs, tools, communities) with URLs and access dates; (b) what changed since 2024 (new tools, standards, libraries, models); (c) dead links or outdated stages in the repository files; (d) the minimum project portfolio that proves real skill; (e) 5 creative ways AI can guide learning without replacing thinking.",
+      "target_path": "wants/answers/deep-research-2026.md",
+      "format": "Markdown report with sections a-e, a table of resources (name, URL, free?, Iran-accessible?, checked date) and a short 'what to change in this repo' list.",
+      "acceptance": [
+        "Every resource has a working URL and an access date",
+        "Claims about Iran access or cost are backed by a source or marked OPEN",
+        "At least 5 concrete proposed changes cite a file or section in this repo"
+      ],
+      "sources_required": true,
+      "filled_by": null,
+      "filled_at": null,
+      "evidence": []
+    },
+    {
+      "id": "ai-learning-plan",
+      "type": "ai-learning",
+      "priority": "high",
+      "status": "open",
+      "title": "Turn AI-LEARNING.md into a 4-week AI-assisted study plan for SACE AI gateway",
+      "question": "Using AI-LEARNING.md and the current stages of SACE AI gateway, design a concrete 4-week plan: weekly diagnostic (5 questions), one guided project, Socratic prompts, AI-use declaration, and an AI-free 10-minute micro-viva. Cite learning-science evidence from 2025-2026 and keep tools free or low-cost in Iran.",
+      "target_path": "wants/answers/ai-learning-plan.md",
+      "format": "Markdown: 4 weekly blocks, each with goal, tasks, project, evidence, AI role, AI-free check, and sources.",
+      "acceptance": [
+        "Each week has one public artifact and one AI-free check",
+        "AI is used for questioning, critique or testing, not for full solutions",
+        "All sources have URLs and dates"
+      ],
+      "sources_required": true,
+      "filled_by": null,
+      "filled_at": null,
+      "evidence": []
+    },
+    {
+      "id": "link-audit",
+      "type": "content-audit",
+      "priority": "medium",
+      "status": "open",
+      "title": "Link audit for SACE AI gateway (sace-ai)",
+      "question": "Check every outbound link in this repository (README.md, index.html, stages.html and docs if present) with a live HTTP request. Report status code, final URL, replacement suggestion and checked date. Do not silently drop a link.",
+      "target_path": "wants/answers/link-audit.md",
+      "format": "Markdown table: file, line/section, original URL, status, final URL, replacement, checked date.",
+      "acceptance": [
+        "Every outbound link in the checked files appears in the table",
+        "Dead links have a replacement or an OPEN note",
+        "Checked date is included for every row"
+      ],
+      "sources_required": false,
+      "filled_by": null,
+      "filled_at": null,
+      "evidence": []
+    },
+    {
+      "id": "ask-deep-research-free-ai-providers-reachable-from-ira",
+      "type": "deep-research",
+      "priority": "high",
+      "status": "open",
+      "title": "Deep research: free AI providers reachable from Iran",
+      "question": "Research 2026 free AI provider APIs and limits usable from Iran without KYC, routing/fallback design, prompt-injection protections, and cost/abuse monitoring.",
+      "target_path": "wants/answers/ask-deep-research-free-ai-providers-reachable-from-ira.md",
+      "format": "Markdown report with findings, evidence table (source + URL + date), and concrete repository changes.",
+      "acceptance": [
+        "Every factual claim has a source or OPEN note",
+        "Proposals name files or sections in this repo",
+        "No invented people, dates, numbers or links"
+      ],
+      "sources_required": true,
+      "filled_by": null,
+      "filled_at": null,
+      "evidence": []
+    }
+  ]
+}
