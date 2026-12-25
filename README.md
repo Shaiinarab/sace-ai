@@ -16,7 +16,7 @@ No provider is required for the gateway to work.
 ## Quick start (Node — the floor, no account, no card)
 
 ```bash
-node src/adapters/node.ts          # Node 23.6+ (Node 26 strips TS; no build)
+node src/adapters/node.ts          # Node 24+ (built-in TypeScript type stripping; no build)
 curl -s localhost:8787/health
 curl -s -X POST localhost:8787/agent -H 'content-type: application/json' \
      -d '{"prompt":"Say hi in 3 words"}'
@@ -25,7 +25,8 @@ curl -s -X POST localhost:8787/agent -H 'content-type: application/json' \
 ## Deploy free (Cloudflare Workers)
 
 ```bash
-npx wrangler deploy                # workers free tier, no card for the keyless floor
+npm ci
+npm run deploy                    # Wrangler 4.177.0; check current account and provider limits first
 npx wrangler secret put GROQ_API_KEY        # optional: activates the Groq bird
 npx wrangler secret put TELEGRAM_BOT_TOKEN  # optional: enables the Telegram bridge
 npx wrangler secret put TELEGRAM_WEBHOOK_SECRET  # strongly recommended: signs webhook calls
@@ -41,6 +42,26 @@ Before going live, check the three that matter:
 ```bash
 curl -s https://<your-worker>.workers.dev/health | head -c 400
 ```
+
+## Toolchain and local verification
+
+- Node.js 24+
+- TypeScript 7.1.2
+- Wrangler 4.177.0
+- `@types/node` 26.6.12
+
+Run before deploying:
+
+```bash
+npm ci
+npm run typecheck
+npm test
+npm run cf:dry-run
+```
+
+This is a Node/Cloudflare Worker API, not an HTML application; it has no Go or htmx layer. Do not add either merely for stack uniformity.
+
+Provider free-tier limits, keyless access and availability are external policies and can change. A successful health check is a point-in-time result, not an SLA.
 
 ## OpenAI-compatible surface
 
