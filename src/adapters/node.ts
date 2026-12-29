@@ -1,5 +1,5 @@
 // zceaai — the Node host. The floor: no account, no card, no network of bindings.
-// Runs the TS directly (Node 26 strips types); no build step.
+// Runs the TS directly (Node 24+ strips types); no build step.
 
 import { createServer } from "node:http";
 import { handleRequest } from "../shared/app.ts";

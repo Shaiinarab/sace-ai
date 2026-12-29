@@ -1,6 +1,6 @@
 name = "zceaai"
 main = "src/adapters/workers.ts"
-compatibility_date = "2026-08-01"
+compatibility_date = "2026-08-01" # Deliberately pinned; change only after runtime compatibility review.
 
 # No AI binding required: the keyless floor (Pollinations) is reached over plain
 # fetch, so a zero-secret deployment answers without any Cloudflare account feature.
